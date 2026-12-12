@@ -19,8 +19,7 @@
 
 ![ParqLens 15-second demo](docs/demo.gif)
 
-> **Demo video:** [docs/demo.mp4](docs/demo.mp4) · **GitHub user-attachments placeholder:** `TBD — upload docs/demo.mp4 to a GitHub issue or release and replace this line with the resulting user-attachments URL.`
-
+> **Demo video:** [docs/demo.mp4](docs/demo.mp4) ·
 ## Screenshots
 
 | Grid | Frequency table | Column Inspector |
