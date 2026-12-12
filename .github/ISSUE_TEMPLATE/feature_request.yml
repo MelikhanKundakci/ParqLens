@@ -1,0 +1,50 @@
+name: Feature request
+description: Suggest a focused improvement for ParqLens
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What workflow or limitation should this address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Data formats
+        - Grid and navigation
+        - Filtering and sorting
+        - Frequency table
+        - Column inspector
+        - SQL Scratchpad
+        - Export
+        - Quick Look
+        - CLI
+        - Packaging and installation
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: guardrails
+    attributes:
+      label: Project constraints
+      options:
+        - label: The request does not require loading entire files into Swift memory.
+          required: true
+        - label: The request does not add a third-party dependency without prior discussion.
+          required: true

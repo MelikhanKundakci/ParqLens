@@ -1,0 +1,38 @@
+# Build outputs
+build/
+DerivedData/
+dist/
+*.xcresult
+*.dSYM/
+
+# Xcode user state and generated project
+ParqLens.xcodeproj/
+*.xcuserdata/
+*.xcuserstate
+xcuserdata/
+
+# Generated test data (the generator source is tracked)
+Tests/Fixtures/*.csv
+Tests/Fixtures/*.tsv
+Tests/Fixtures/*.parquet
+Tests/Fixtures/*.jsonl
+Tests/Fixtures/*.ndjson
+Tests/Fixtures/*.sqlite
+Tests/Fixtures/*.sqlite3
+Tests/Fixtures/*.db
+Tests/Fixtures/*.duckdb
+
+# Local Homebrew tap staging (separate repository)
+homebrew-tap/
+
+# Internal agent workflow documents
+.commandcode/
+AGENTS.md
+SPEC.md
+PROGRESS.md
+
+# macOS and editors
+.DS_Store
+*.log
+.idea/
+.vscode/

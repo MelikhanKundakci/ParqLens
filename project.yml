@@ -1,0 +1,297 @@
+name: ParqLens
+options:
+  bundleIdPrefix: com.parqlens
+  deploymentTarget:
+    macOS: "14.0"
+  xcodeVersion: "15.4"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+
+packages:
+  DuckDB:
+    url: https://github.com/duckdb/duckdb-swift
+    exactVersion: "1.1.3"
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    ENABLE_HARDENED_RUNTIME: YES
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+targets:
+  # ---------------------------------------------------------
+  # 1. Shared Dynamic Framework (Core Engine + Embedded DuckDB)
+  # ---------------------------------------------------------
+  ParqLensCore:
+    type: framework
+    platform: macOS
+    sources:
+      - path: Packages/ParqLensCore
+    dependencies:
+      - package: DuckDB
+        product: DuckDB
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.parqlens.core
+        MACH_O_TYPE: mh_dylib
+        DEFINES_MODULE: YES
+        SKIP_INSTALL: YES
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/../Frameworks"
+          - "@loader_path/Frameworks"
+    info:
+      path: Packages/ParqLensCore/Info.plist
+      properties:
+        CFBundleDisplayName: ParqLensCore
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+
+  # ---------------------------------------------------------
+  # 2. Main macOS Application
+  # ---------------------------------------------------------
+  ParqLensApp:
+    type: application
+    platform: macOS
+    sources:
+      - path: ParqLensApp
+    dependencies:
+      - target: ParqLensCore
+        embed: true
+      - target: ParqLensQuickLook
+        embed: true
+      - target: ParqLensCLIKit
+      - target: ParqLensCLI
+        embed: false
+        link: false
+    settings:
+      base:
+        PRODUCT_NAME: ParqLens
+        PRODUCT_BUNDLE_IDENTIFIER: com.parqlens.app
+        COMBINE_HIDPI_IMAGES: YES
+        ENABLE_APP_SANDBOX: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/../Frameworks"
+    postBuildScripts:
+      - name: Embed parqlens CLI
+        basedOnDependencyAnalysis: false
+        script: |
+          set -e
+          HELPERS_DIR="${TARGET_BUILD_DIR}/${CONTENTS_FOLDER_PATH}/Helpers"
+          mkdir -p "$HELPERS_DIR"
+          CLI="${BUILT_PRODUCTS_DIR}/parqlens"
+          if [ ! -x "$CLI" ]; then
+            echo "error: parqlens CLI was not built at $CLI"
+            exit 1
+          fi
+          /usr/bin/ditto "$CLI" "$HELPERS_DIR/parqlens"
+          chmod +x "$HELPERS_DIR/parqlens"
+    info:
+      path: ParqLensApp/Info.plist
+      properties:
+        CFBundleDisplayName: ParqLens
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleIconName: AppIcon
+        LSApplicationCategoryType: public.app-category.developer-tools
+        NSHumanReadableCopyright: "Copyright © 2026 ParqLens"
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Parquet Data
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes:
+              - org.apache.parquet
+          - CFBundleTypeName: JSON Lines
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.json-lines
+              - public.ndjson
+          - CFBundleTypeName: DuckDB Database
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - org.duckdb.database
+          - CFBundleTypeName: SQLite Database
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - org.sqlite.sqlite
+              - public.database
+          - CFBundleTypeName: Comma-Separated Values
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.comma-separated-values-text
+              - public.tab-separated-values-text
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: org.apache.parquet
+            UTTypeDescription: Apache Parquet Columnar Data
+            UTTypeConformsTo:
+              - public.data
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - parquet
+          - UTTypeIdentifier: public.json-lines
+            UTTypeDescription: JSON Lines / NDJSON
+            UTTypeConformsTo:
+              - public.plain-text
+              - public.json
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - jsonl
+                - ndjson
+          - UTTypeIdentifier: org.duckdb.database
+            UTTypeDescription: DuckDB Database
+            UTTypeConformsTo:
+              - public.data
+              - public.database
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - duckdb
+          - UTTypeIdentifier: org.sqlite.sqlite
+            UTTypeDescription: SQLite Database
+            UTTypeConformsTo:
+              - public.database
+              - public.data
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - sqlite
+                - sqlite3
+                - db
+
+  # ---------------------------------------------------------
+  # 3. macOS Finder Quick Look Preview Extension
+  # ---------------------------------------------------------
+  ParqLensQuickLook:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: ParqLensQuickLook
+    dependencies:
+      # CRITICAL: embed: false so it shares ParqLensCore from main app's Frameworks dir
+      - target: ParqLensCore
+        embed: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.parqlens.app.quicklook
+        SKIP_INSTALL: YES
+        ENABLE_APP_SANDBOX: YES
+        ENABLE_USER_SELECTED_FILES: readonly
+        CODE_SIGN_ENTITLEMENTS: ParqLensQuickLook/ParqLensQuickLook.entitlements
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/../Frameworks"
+          - "@executable_path/../../../../Frameworks"
+    info:
+      path: ParqLensQuickLook/Info.plist
+      properties:
+        CFBundleDisplayName: ParqLens Quick Look
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionAttributes:
+            QLIsDataBasedPreview: true
+            QLSupportedContentTypes:
+              - org.apache.parquet
+              - public.json-lines
+              - public.ndjson
+              - org.duckdb.database
+              - org.sqlite.sqlite
+              - public.database
+          NSExtensionPointIdentifier: com.apple.quicklook.preview
+          NSExtensionPrincipalClass: "$(PRODUCT_MODULE_NAME).PreviewProvider"
+
+  # ---------------------------------------------------------
+  # 4. Unit & SQL Safety Tests
+  # ---------------------------------------------------------
+  ParqLensCoreTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests/ParqLensCoreTests
+    dependencies:
+      - target: ParqLensCore
+      - target: ParqLensCLIKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.parqlens.core.tests
+
+  # ---------------------------------------------------------
+  # 5. CLI support library + parqlens tool
+  # ---------------------------------------------------------
+  ParqLensCLIKit:
+    type: library.static
+    platform: macOS
+    sources:
+      - path: ParqLensCLIKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.parqlens.cli.kit
+        SKIP_INSTALL: YES
+
+  ParqLensCLI:
+    type: tool
+    platform: macOS
+    sources:
+      - path: ParqLensCLI
+    dependencies:
+      - target: ParqLensCLIKit
+    settings:
+      base:
+        PRODUCT_NAME: parqlens
+        PRODUCT_BUNDLE_IDENTIFIER: com.parqlens.cli
+        CREATE_INFOPLIST_SECTION_IN_BINARY: YES
+    info:
+      path: ParqLensCLI/Info.plist
+      properties:
+        CFBundleIdentifier: com.parqlens.cli
+        CFBundleName: parqlens
+        CFBundleDisplayName: parqlens
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+
+  # ---------------------------------------------------------
+  # 6. Fixture Generator (Phase 0 test data)
+  # ---------------------------------------------------------
+  ParqLensFixtures:
+    type: tool
+    platform: macOS
+    sources:
+      - path: Tests/Fixtures/Generator
+    dependencies:
+      - package: DuckDB
+        product: DuckDB
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.parqlens.fixtures
+
+schemes:
+  ParqLensApp:
+    build:
+      targets:
+        ParqLensApp: all
+        ParqLensCoreTests: [test]
+    test:
+      targets:
+        - ParqLensCoreTests
+  ParqLensCoreTests:
+    build:
+      targets:
+        ParqLensCoreTests: [test]
+    test:
+      targets:
+        - ParqLensCoreTests
+  ParqLensFixtures:
+    build:
+      targets:
+        ParqLensFixtures: all
+  ParqLensCLI:
+    build:
+      targets:
+        ParqLensCLI: all

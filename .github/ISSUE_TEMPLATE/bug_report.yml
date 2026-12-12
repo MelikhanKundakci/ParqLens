@@ -1,0 +1,72 @@
+name: Bug report
+description: Report a reproducible problem in ParqLens
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not include private data, credentials, or personal file paths.
+        Use a generated or sanitized fixture whenever possible.
+  - type: input
+    id: version
+    attributes:
+      label: ParqLens version
+      description: Output of `parqlens --version` or the app version from About.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version and architecture
+      placeholder: "macOS 15.2, Apple Silicon"
+    validations:
+      required: true
+  - type: dropdown
+    id: format
+    attributes:
+      label: Data format
+      options:
+        - Parquet
+        - CSV
+        - TSV
+        - JSONL / NDJSON
+        - SQLite
+        - DuckDB
+        - Multiple formats / SQL Scratchpad
+        - Not format-specific
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include exact actions and the expected result.
+      placeholder: |
+        1. Open ...
+        2. Press ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or crash report
+      description: Remove secrets and private paths.
+      render: shell
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I verified the crash with a generated or sanitized fixture.
+          required: false
+        - label: I did not include personal data or credentials.
+          required: true

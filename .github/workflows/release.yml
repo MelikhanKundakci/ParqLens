@@ -1,0 +1,80 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build universal release
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Validate tag version
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Expected a tag like v1.2.3, got ${GITHUB_REF_NAME}"
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build fixture generator
+        run: |
+          xcodebuild -project ParqLens.xcodeproj \
+            -scheme ParqLensFixtures \
+            -configuration Debug \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Generate fixtures
+        run: ./build/Build/Products/Debug/ParqLensFixtures Tests/Fixtures
+
+      - name: Run tests
+        run: |
+          xcodebuild -project ParqLens.xcodeproj \
+            -scheme ParqLensCoreTests \
+            -configuration Debug \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            test
+
+      - name: Build and package universal release
+        env:
+          UNIVERSAL: "1"
+        run: ./scripts/package-release.sh
+
+      - name: Verify release artifacts
+        run: |
+          test -f "dist/ParqLens-${VERSION}.zip"
+          test -f "dist/ParqLens-${VERSION}.dmg"
+          test -f "dist/checksums.txt"
+          (cd dist && shasum -a 256 -c checksums.txt)
+          lipo -info "build/Build/Products/Release/ParqLens.app/Contents/MacOS/ParqLens"
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            "dist/ParqLens-${VERSION}.zip" \
+            "dist/ParqLens-${VERSION}.dmg" \
+            "dist/checksums.txt" \
+            --title "ParqLens v${VERSION}" \
+            --notes-file CHANGELOG.md

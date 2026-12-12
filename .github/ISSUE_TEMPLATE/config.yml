@@ -1,0 +1,7 @@
+# Security
+
+Please report vulnerabilities privately rather than opening a public issue. See
+[SECURITY.md](../SECURITY.md) for the reporting process and the unsigned-build
+notice.
+
+Do not include private data, credentials, or personal file paths in reports.
